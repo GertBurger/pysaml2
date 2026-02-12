@@ -23,7 +23,7 @@ from saml2 import samlp
 from saml2 import time_util
 from saml2.assertion import Policy
 from saml2.authn_context import INTERNETPROTOCOLPASSWORD
-from saml2.cert import OpenSSLWrapper
+from saml2.cert import X509CertificateManager
 from saml2.response import IncorrectlySigned
 from saml2.s_utils import OtherError
 from saml2.s_utils import do_attribute_statement
@@ -87,11 +87,11 @@ def generate_cert():
         "organization": "ITS",
         "organization_unit": "DIRG",
     }
-    osw = OpenSSLWrapper()
-    ca_cert_str = osw.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
-    ca_key_str = osw.read_str_from_file(full_path("root_cert/localhost.ca.key"))
-    req_cert_str, req_key_str = osw.create_certificate(cert_info, request=True, sn=sn, key_length=2048)
-    cert_str = osw.create_cert_signed_certificate(ca_cert_str, ca_key_str, req_cert_str)
+    cm = X509CertificateManager()
+    ca_cert_str = cm.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
+    ca_key_str = cm.read_str_from_file(full_path("root_cert/localhost.ca.key"))
+    req_cert_str, req_key_str = cm.create_certificate(cert_info, request=True, sn=sn, key_length=2048)
+    cert_str = cm.create_cert_signed_certificate(ca_cert_str, ca_key_str, req_cert_str)
     return cert_str, req_key_str
 
 

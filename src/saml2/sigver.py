@@ -28,7 +28,7 @@ from saml2 import extension_elements_to_elements
 from saml2 import saml
 from saml2 import samlp
 from saml2.cert import CertificateError
-from saml2.cert import OpenSSLWrapper
+from saml2.cert import X509CertificateManager
 from saml2.cert import read_cert_from_file
 import saml2.cryptography.asymmetric
 import saml2.cryptography.pki
@@ -1095,13 +1095,13 @@ class CertHandler:
         if cert_type == "pem" and key_type == "pem":
             self._verify_cert = verify_cert is True
             self._security_context = security_context
-            self._osw = OpenSSLWrapper()
+            self._cm = X509CertificateManager()
             if key_file and os.path.isfile(key_file):
-                self._key_str = self._osw.read_str_from_file(key_file, key_type)
+                self._key_str = self._cm.read_str_from_file(key_file, key_type)
             else:
                 self._key_str = ""
             if cert_file and os.path.isfile(cert_file):
-                self._cert_str = self._osw.read_str_from_file(cert_file, cert_type)
+                self._cert_str = self._cm.read_str_from_file(cert_file, cert_type)
             else:
                 self._cert_str = ""
 
@@ -1126,14 +1126,14 @@ class CertHandler:
     def verify_cert(self, cert_file):
         if self._verify_cert:
             if cert_file and os.path.isfile(cert_file):
-                cert_str = self._osw.read_str_from_file(cert_file, "pem")
+                cert_str = self._cm.read_str_from_file(cert_file, "pem")
             else:
                 return False
             self._last_validated_cert = cert_str
             if self._cert_handler_extra_class is not None and self._cert_handler_extra_class.use_validate_cert_func():
                 self._cert_handler_extra_class.validate_cert(cert_str, self._cert_str, self._key_str)
             else:
-                valid, mess = self._osw.verify(self._cert_str, cert_str)
+                valid, mess = self._cm.verify(self._cert_str, cert_str)
                 logger.info("CertHandler.verify_cert: %s", mess)
                 return valid
         return True
@@ -1152,13 +1152,13 @@ class CertHandler:
                     self._cert_info, self._cert_str, self._key_str
                 )
             else:
-                self._tmp_cert_str, self._tmp_key_str = self._osw.create_certificate(self._cert_info, request=True)
-                self._tmp_cert_str = self._osw.create_cert_signed_certificate(
+                self._tmp_cert_str, self._tmp_key_str = self._cm.create_certificate(self._cert_info, request=True)
+                self._tmp_cert_str = self._cm.create_cert_signed_certificate(
                     self._cert_str, self._key_str, self._tmp_cert_str
                 )
-                valid, mess = self._osw.verify(self._cert_str, self._tmp_cert_str)
-            self._osw.write_str_to_file(self._tmp_cert_file, self._tmp_cert_str)
-            self._osw.write_str_to_file(self._tmp_key_file, self._tmp_key_str)
+                valid, mess = self._cm.verify(self._cert_str, self._tmp_cert_str)
+            self._cm.write_str_to_file(self._tmp_cert_file, self._tmp_cert_str)
+            self._cm.write_str_to_file(self._tmp_key_file, self._tmp_key_str)
             self._security_context.key_file = self._tmp_key_file
             self._security_context.cert_file = self._tmp_cert_file
             self._security_context.key_type = "pem"

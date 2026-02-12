@@ -4,7 +4,7 @@ from pathutils import xmlsec_path
 from saml2 import BINDING_HTTP_POST
 from saml2 import BINDING_HTTP_REDIRECT
 from saml2 import BINDING_SOAP
-from saml2.cert import OpenSSLWrapper
+from saml2.cert import X509CertificateManager
 from saml2.saml import NAME_FORMAT_URI
 from saml2.saml import NAMEID_FORMAT_PERSISTENT
 
@@ -13,9 +13,9 @@ BASE = "http://localhost:8088"
 
 
 def verify_encrypt_cert(cert_str):
-    osw = OpenSSLWrapper()
-    ca_cert_str = osw.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
-    valid, mess = osw.verify(ca_cert_str, cert_str)
+    cm = X509CertificateManager()
+    ca_cert_str = cm.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
+    valid, mess = cm.verify(ca_cert_str, cert_str)
     return valid
 
 

@@ -647,9 +647,9 @@ Can be ``True`` or ``False``.
 Example::
 
     def verify_encrypt_cert(cert_str):
-        osw = OpenSSLWrapper()
-        ca_cert_str = osw.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
-        valid, mess = osw.verify(ca_cert_str, cert_str)
+        cm = X509CertificateManager()
+        ca_cert_str = cm.read_str_from_file(full_path("root_cert/localhost.ca.crt"))
+        valid, mess = cm.verify(ca_cert_str, cert_str)
         return valid
 
 ::

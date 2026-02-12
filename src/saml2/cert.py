@@ -51,7 +51,7 @@ def _ensure_bytes(data):
     return data
 
 
-class OpenSSLWrapper:
+class X509CertificateManager:
     def __init__(self):
         pass
 
