@@ -1,10 +1,19 @@
 import os
 from os import remove
 import time
+from datetime import datetime
+from datetime import timedelta
+from datetime import timezone
 
 
 __author__ = "haho0032"
 import unittest
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from saml2.cert import X509CertificateManager
 
@@ -224,4 +233,68 @@ class TestGenerateCertificates(unittest.TestCase):
         cert_str = cm.create_cert_signed_certificate(ca_cert_str, ca_key_str, req_cert_str, valid_from=0, valid_to=1)
         time.sleep(2)
         valid, mess = cm.verify(ca_cert_str, cert_str)
+        self.assertFalse(valid)
+
+    def test_validate_with_ec_cert(self):
+        cm = X509CertificateManager()
+        now = datetime.now(timezone.utc)
+
+        # Generate EC CA key and self-signed certificate
+        ca_key = ec.generate_private_key(ec.SECP256R1())
+        ca_subject = x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "SE"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "EC Test CA"),
+        ])
+        ca_cert = (
+            x509.CertificateBuilder()
+            .subject_name(ca_subject)
+            .issuer_name(ca_subject)
+            .public_key(ca_key.public_key())
+            .serial_number(1)
+            .not_valid_before(now)
+            .not_valid_after(now + timedelta(days=365))
+            .sign(ca_key, hashes.SHA256())
+        )
+        ca_cert_pem = ca_cert.public_bytes(serialization.Encoding.PEM)
+
+        # Generate EC leaf key and CA-signed certificate
+        leaf_key = ec.generate_private_key(ec.SECP256R1())
+        leaf_subject = x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "SE"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "EC Test Leaf"),
+        ])
+        leaf_cert = (
+            x509.CertificateBuilder()
+            .subject_name(leaf_subject)
+            .issuer_name(ca_subject)
+            .public_key(leaf_key.public_key())
+            .serial_number(2)
+            .not_valid_before(now)
+            .not_valid_after(now + timedelta(days=365))
+            .sign(ca_key, hashes.SHA256())
+        )
+        leaf_cert_pem = leaf_cert.public_bytes(serialization.Encoding.PEM)
+
+        valid, mess = cm.verify(ca_cert_pem, leaf_cert_pem)
+        self.assertTrue(valid)
+
+        # Verify that a leaf cert signed by a different EC CA fails
+        other_key = ec.generate_private_key(ec.SECP256R1())
+        other_subject = x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "SE"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "Other EC CA"),
+        ])
+        other_ca_cert = (
+            x509.CertificateBuilder()
+            .subject_name(other_subject)
+            .issuer_name(other_subject)
+            .public_key(other_key.public_key())
+            .serial_number(3)
+            .not_valid_before(now)
+            .not_valid_after(now + timedelta(days=365))
+            .sign(other_key, hashes.SHA256())
+        )
+        other_ca_pem = other_ca_cert.public_bytes(serialization.Encoding.PEM)
+
+        valid, mess = cm.verify(other_ca_pem, leaf_cert_pem)
         self.assertFalse(valid)

@@ -10,6 +10,7 @@ from datetime import timezone
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
@@ -376,12 +377,22 @@ class X509CertificateManager:
                 return False, ("CN may not be equal for CA certificate and the " "signed certificate.")
 
             try:
-                ca_cert.public_key().verify(
-                    cert.signature,
-                    cert.tbs_certificate_bytes,
-                    padding.PKCS1v15(),
-                    cert.signature_hash_algorithm,
-                )
+                public_key = ca_cert.public_key()
+                if isinstance(public_key, rsa.RSAPublicKey):
+                    public_key.verify(
+                        cert.signature,
+                        cert.tbs_certificate_bytes,
+                        padding.PKCS1v15(),
+                        cert.signature_hash_algorithm,
+                    )
+                elif isinstance(public_key, ec.EllipticCurvePublicKey):
+                    public_key.verify(
+                        cert.signature,
+                        cert.tbs_certificate_bytes,
+                        ec.ECDSA(cert.signature_hash_algorithm),
+                    )
+                else:
+                    return False, f"Unsupported public key type: {type(public_key)}"
                 return True, "Signed certificate is valid and correctly signed by CA certificate."
             except Exception as e:
                 return False, f"Certificate is incorrectly signed: {str(e)}"
