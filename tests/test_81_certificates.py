@@ -153,7 +153,7 @@ class TestGenerateCertificates(unittest.TestCase):
         osw = OpenSSLWrapper()
 
         ca_cert_str, ca_key_str = osw.create_certificate(
-            cert_info_ca, request=False, cipher_passphrase={"cipher": "blowfish", "passphrase": "qwerty"}
+            cert_info_ca, request=False, passphrase=b"qwerty"
         )
 
         req_cert_str, req_key_str = osw.create_certificate(cert_info, request=True)
